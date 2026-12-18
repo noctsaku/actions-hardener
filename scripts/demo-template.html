@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actions Hardener — audit + a hardened workflow you can commit</title>
+<meta name="description" content="100% local GitHub Actions hardener for solo and AI-built repos: paste a workflow, get findings in plain language plus a commit-ready hardened copy — least-privilege permissions inferred from your steps, script-injection fixes, an honest pin plan, and a Dependabot prevention pack. Nothing leaves your browser.">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0b1020; color: #e6e9f5; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  .sub { color: #a7b0d0; margin: 0 0 18px; line-height: 1.5; }
+  .local { background: #0f2a1e; border: 1px solid #1f6f4a; color: #b9f0d4; border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-bottom: 18px; }
+  .card { background: #121a33; border: 1px solid #24305a; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  label { font-weight: 600; display: block; margin-bottom: 8px; }
+  textarea { width: 100%; min-height: 230px; background: #0b1020; color: #e6e9f5; border: 1px solid #2b3a6b; border-radius: 10px; padding: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+  button { background: #3b5bdb; color: #fff; border: 0; border-radius: 9px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
+  button.secondary { background: #1c2747; color: #cdd6f4; border: 1px solid #2b3a6b; }
+  button:hover { filter: brightness(1.12); }
+  .hint { color: #8b96bd; font-size: 13px; }
+  .counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+  .pill { border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; border: 1px solid #2b3a6b; background: #1c2747; }
+  .pill.critical { background: #4a1220; border-color: #8f2438; color: #ffb3c1; }
+  .pill.high { background: #4a2a12; border-color: #8f5a24; color: #ffd8a8; }
+  .pill.medium { background: #3d3a12; border-color: #7a7524; color: #f0e6a8; }
+  .pill.low { background: #1c2f47; border-color: #2b5a8f; color: #a8d8ff; }
+  .pill.ok { background: #12352a; border-color: #1f6f4a; color: #b9f0d4; }
+  .finding { border: 1px solid #24305a; border-left: 5px solid #3b5bdb; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: #0e1530; }
+  .finding.critical { border-left-color: #e0314f; }
+  .finding.high { border-left-color: #f08c00; }
+  .finding.medium { border-left-color: #d8c400; }
+  .finding.low { border-left-color: #339af0; }
+  .finding h3 { margin: 0 0 6px; font-size: 16px; }
+  .meta { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: #a7b0d0; margin-bottom: 8px; }
+  .finding p { margin: 6px 0; line-height: 1.5; font-size: 14px; }
+  .fine { font-size: 13.5px; color: #a7b0d0; line-height: 1.6; }
+  .fine li { margin-bottom: 4px; }
+  pre.out { background: #0b1020; border: 1px solid #2b3a6b; border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; white-space: pre; }
+  .downloads button { margin: 0 8px 8px 0; }
+  .clean-msg { background: #0f2a1e; border: 1px solid #1f6f4a; border-radius: 10px; padding: 14px; color: #b9f0d4; }
+  footer { color: #8b96bd; font-size: 13px; margin-top: 26px; line-height: 1.6; }
+  footer a { color: #7aa2ff; }
+  code { background: #1c2747; padding: 1px 5px; border-radius: 5px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🛡️ Actions Hardener</h1>
+  <p class="sub">Workflow scanners stop at findings. Actions Hardener finishes the job: paste a GitHub Actions workflow and get <strong>plain-language findings</strong> (what an attacker actually gets), a <strong>hardened copy you can commit</strong> — top-level permissions closed, each job given only what its steps need, script-injection lines moved into <code>env:</code> — an <strong>honest pin plan</strong> (SHA pin or GitHub's lockfile), and a <strong>prevention pack</strong> (Dependabot with a 7-day cooldown + an enforcement checklist). Built for the solo dev who copied a workflow from a blog or an AI chat and is about to push.</p>
+  <div class="local">🔒 <strong>100% local.</strong> Your workflow is audited and rewritten in this tab only — no uploads, no network calls with your content, no storage. Actions Hardener never invents a commit SHA: unpinned actions get the exact command that resolves the real one.</div>
+
+  <div class="card">
+    <label for="paste">Paste a workflow (.github/workflows/*.yml)</label>
+    <textarea id="paste" placeholder="name: CI&#10;on: [push]&#10;jobs:&#10;  test:&#10;    runs-on: ubuntu-latest&#10;    steps:&#10;      - uses: actions/checkout@v4"></textarea>
+    <div class="row">
+      <button id="harden">Audit + harden</button>
+      <button class="secondary" id="samplePages">Sample: blog-copied Pages deploy</button>
+      <button class="secondary" id="samplePrt">Sample: dangerous PR labeler</button>
+      <button class="secondary" id="sampleClean">Sample: already hardened</button>
+    </div>
+    <div class="row">
+      <input type="file" id="file" accept=".yml,.yaml">
+      <span class="hint">…or pick a workflow file from your device.</span>
+    </div>
+  </div>
+
+  <div id="results"></div>
+
+  <footer>
+    Actions Hardener covers the <em>one-time harden-and-commit pass</em> for a solo repo. For continuous CI enforcement and org policy use <a href="https://github.com/zizmorcore/zizmor">zizmor</a>, <a href="https://github.com/suzuki-shunsuke/pinact">pinact</a>, GitHub's <code>actions.lock</code> lockfile, and the SHA-pinning enforcement setting — the prevention pack explains how to turn them on.<br>
+    CLI: <code>node actions-hardener.mjs &lt;workflow.yml…&gt; [--json] [--write] [--out dir] [--pack dir]</code> · MIT licensed · <a href="https://github.com/noctsaku/actions-hardener">Source on GitHub</a>
+  </footer>
+</div>
+
+<script>
+/*__ACTIONS_HARDENER_CORE__*/
+</script>
+<script>
+(function () {
+  const core = ActionsHardenerCore;
+  const $ = (id) => document.getElementById(id);
+  let last = null;
+
+  const SHA = "11bd71901bbe5e1630ceea73d27597364c9af683";
+  const samples = {
+    pages: [
+      "name: Deploy to GitHub Pages",
+      "# copied from a blog post, works great",
+      "on:",
+      "  push:",
+      "    branches: [main]",
+      "jobs:",
+      "  deploy:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - uses: actions/checkout@v4",
+      "      - uses: actions/configure-pages@v5",
+      "      - uses: actions/upload-pages-artifact@v3",
+      "        with:",
+      "          path: .",
+      "      - uses: actions/deploy-pages@v4",
+      ""
+    ].join("\n"),
+    prt: [
+      "name: Label PRs",
+      "on: pull_request_target",
+      "jobs:",
+      "  label:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - uses: actions/checkout@v4",
+      "        with:",
+      "          ref: ${{ github.event.pull_request.head.sha }}",
+      "      - uses: actions/labeler@v5",
+      "      - name: Greet",
+      "        run: echo \"Thanks for PR: ${{ github.event.pull_request.title }}\"",
+      ""
+    ].join("\n"),
+    clean: [
+      "name: CI",
+      "on: [push, pull_request]",
+      "permissions: {}",
+      "jobs:",
+      "  test:",
+      "    runs-on: ubuntu-latest",
+      "    timeout-minutes: 15",
+      "    permissions:",
+      "      contents: read",
+      "    steps:",
+      "      - uses: actions/checkout@" + SHA + " # v4.2.2",
+      "        with:",
+      "          persist-credentials: false",
+      "      - run: npm test",
+      ""
+    ].join("\n")
+  };
+
+  $("samplePages").addEventListener("click", () => { $("paste").value = samples.pages; run(); });
+  $("samplePrt").addEventListener("click", () => { $("paste").value = samples.prt; run(); });
+  $("sampleClean").addEventListener("click", () => { $("paste").value = samples.clean; run(); });
+  $("harden").addEventListener("click", run);
+  $("file").addEventListener("change", () => {
+    const f = $("file").files[0];
+    if (!f) return;
+    f.text().then((t) => { $("paste").value = t; run(); });
+  });
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function download(name, text) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function run() {
+    const text = $("paste").value;
+    const box = $("results");
+    if (!text.trim()) { box.innerHTML = ""; return; }
+    const hardened = core.hardenWorkflow(text);
+    const audit = hardened.audit;
+    last = { hardened, audit };
+    const c = audit.counts;
+    let html = '<div class="card"><h2 style="margin-top:0">Audit — ' + esc(audit.name || "workflow") + "</h2>";
+    html += '<div class="counts">' +
+      '<span class="pill critical">' + c.critical + " critical</span>" +
+      '<span class="pill high">' + c.high + " high</span>" +
+      '<span class="pill medium">' + c.medium + " medium</span>" +
+      '<span class="pill low">' + c.low + " low</span>" +
+      (audit.reviewManually ? '<span class="pill low">manual review: ' + esc(audit.reviewReasons.join(", ")) + "</span>" : "") +
+      "</div>";
+    if (!audit.findings.length) {
+      html += '<div class="clean-msg">✅ No findings — this workflow already follows the hardened shape. The checked-and-fine list below shows what was verified.</div>';
+    }
+    for (const f of audit.findings) {
+      html += '<div class="finding ' + f.severity + '"><h3>' + esc(f.title) + "</h3>" +
+        '<div class="meta">' + f.severity.toUpperCase() + " · line " + f.line + " · " + esc(f.category) + "</div>" +
+        "<p><strong>What an attacker gets:</strong> " + esc(f.attackerGets) + "</p>" +
+        "<p><strong>Fix:</strong> " + esc(f.fix) + "</p></div>";
+    }
+    if (audit.fine.length) {
+      html += "<h3>Checked and fine (" + audit.fine.length + ")</h3><ul class=\"fine\">" +
+        audit.fine.map((f) => "<li>line " + f.line + ": " + esc(f.note) + "</li>").join("") + "</ul>";
+    }
+    html += "</div>";
+
+    html += '<div class="card"><h2 style="margin-top:0">Hardened copy</h2>';
+    if (hardened.changes.length) {
+      html += "<ul class=\"fine\">" + hardened.changes.map((ch) => "<li>" + esc(ch) + "</li>").join("") + "</ul>";
+    }
+    html += '<pre class="out">' + esc(hardened.hardened) + "</pre>";
+    html += '<div class="downloads"><button id="dlHardened">Download hardened workflow</button>';
+    if (hardened.splitFiles) {
+      html += '<button id="dlSplitU" class="secondary">Download pr-unprivileged.yml</button>' +
+        '<button id="dlSplitP" class="secondary">Download pr-privileged.yml</button>';
+    }
+    html += "</div></div>";
+
+    if (hardened.pinPlan.length) {
+      html += '<div class="card"><h2 style="margin-top:0">Pin plan</h2>' +
+        '<p class="hint">Actions Hardener never invents a SHA. Run the command, review the commit it returns, then paste it in.</p><ul class="fine">' +
+        hardened.pinPlan.map((p) =>
+          "<li><strong>" + esc(p.uses) + "</strong> (line " + p.line + ")<br><code>" + esc(p.resolveCommand) +
+          "</code><br><code>" + esc(p.pinnedLine) + "</code><br>" + esc(p.note) + "</li>").join("") +
+        '</ul><pre class="out">' + esc(core.LOCKFILE_ROUTE) + "</pre></div>";
+    }
+
+    const pack = core.buildPreventionPack();
+    html += '<div class="card"><h2 style="margin-top:0">Prevention pack</h2>' +
+      '<p class="hint">Commit these so the next workflow starts hardened: Dependabot for GitHub Actions with a 7-day cooldown, plus the enforcement checklist.</p>' +
+      '<div class="downloads"><button id="dlDependabot">Download dependabot.yml</button>' +
+      '<button id="dlChecklist" class="secondary">Download HARDENING-CHECKLIST.md</button>' +
+      '<button id="dlJson" class="secondary">Download JSON report</button></div></div>';
+
+    box.innerHTML = html;
+    $("dlHardened").addEventListener("click", () => download("workflow.hardened.yml", last.hardened.hardened));
+    if (hardened.splitFiles) {
+      $("dlSplitU").addEventListener("click", () => download("pr-unprivileged.yml", last.hardened.splitFiles[".github/workflows/pr-unprivileged.yml"]));
+      $("dlSplitP").addEventListener("click", () => download("pr-privileged.yml", last.hardened.splitFiles[".github/workflows/pr-privileged.yml"]));
+    }
+    $("dlDependabot").addEventListener("click", () => download("dependabot.yml", pack[".github/dependabot.yml"]));
+    $("dlChecklist").addEventListener("click", () => download("HARDENING-CHECKLIST.md", pack["HARDENING-CHECKLIST.md"]));
+    $("dlJson").addEventListener("click", () => download("actions-hardener-report.json", JSON.stringify({
+      counts: audit.counts, findings: audit.findings, fine: audit.fine,
+      changes: hardened.changes, pinPlan: hardened.pinPlan
+    }, null, 2)));
+  }
+})();
+</script>
+</body>
+</html>
